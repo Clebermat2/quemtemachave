@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atividade: Definindo as Funções</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: auto;
+        }
+        .drop-zone {
+            background-color: #ffffff;
+            border: 2px dashed #d1d5db;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            min-height: 200px;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .drop-zone.dragover {
+            background-color: #e0e7ff;
+            border-color: #4f46e5;
+        }
+        .permission-pool {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+        }
+        .draggable {
+            background-color: #f3f4f6;
+            color: #1f2937;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+            cursor: grab;
+            transition: background-color 0.3s, box-shadow 0.3s;
+            border: 1px solid #e5e7eb;
+            font-weight: 500;
+            user-select: none;
+        }
+        .draggable.dragging {
+            opacity: 0.5;
+            background-color: #dbeafe;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .draggable.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+        }
+        .draggable.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+        }
+        .btn-check {
+            background-color: #004a8d; /* Azul do BB */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border: none;
+        }
+        .btn-check:hover {
+            background-color: #003366;
+        }
+        .btn-reset {
+            background-color: #fbb600; /* Amarelo do BB */
+            color: #1f2937;
+        }
+        .btn-reset:hover {
+            background-color: #e5a600;
+        }
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative; /* Para o container dos balões */
+            overflow: hidden; /* Para os balões não saírem do modal */
+        }
+        .balloon-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .balloon {
+            position: absolute;
+            bottom: -150px;
+            width: 60px;
+            height: 75px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: rise 5s ease-in forwards;
+        }
+        .balloon::after {
+            content: "";
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 1px solid rgba(0,0,0,0.2);
+            width: 1px;
+            height: 15px;
+        }
+        @keyframes rise {
+            to {
+                bottom: 120%;
+                transform: translateX(var(--x-drift, 0));
+            }
+        }
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto text-center mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-[#004a8d]">Atividade: Definindo as Funções</h1>
+        <p class="mt-2 text-lg text-gray-600">Arraste as permissões da direita para o perfil correto à esquerda.</p>
+    </div>
+
+    <div class="container">
+        <!-- Coluna dos Perfis (Drop Zones) -->
+        <div class="profiles-column space-y-8">
+            <div id="admin" class="drop-zone">
+                <h3 class="text-xl font-bold mb-4 text-[#003366]">Administrador de Segurança</h3>
+            </div>
+            <div id="user" class="drop-zone">
+                <h3 class="text-xl font-bold mb-4 text-[#003366]">Usuário</h3>
+            </div>
+            <div id="preposto" class="drop-zone">
+                <h3 class="text-xl font-bold mb-4 text-[#003366]">Preposto</h3>
+            </div>
+        </div>
+
+        <!-- Coluna das Permissões (Draggable Items) -->
+        <div id="permission-pool" class="permission-pool">
+            <h3 class="text-xl font-bold mb-4 text-gray-700">Permissões</h3>
+            <div id="p1" class="draggable" draggable="true">Cadastra e exclui usuários do sistema.</div>
+            <div id="p2" class="draggable" draggable="true">Apenas efetua consultas de saldo e extrato.</div>
+            <div id="p3" class="draggable" draggable="true">Efetua movimentações financeiras.</div>
+            <div id="p4" class="draggable" draggable="true">Define as permissões de acesso para os outros perfis.</div>
+            <div id="p5" class="draggable" draggable="true">Vincula documentos e prepara a prestação de contas.</div>
+            <div id="p6" class="draggable" draggable="true">Assina eletronicamente as transações financeiras.</div>
+        </div>
+    </div>
+
+    <div class="text-center mt-8 space-x-4">
+        <button id="check-button" class="btn-check">Verificar Respostas</button>
+        <button id="reset-button" class="btn-check btn-reset">Tentar Novamente</button>
+    </div>
+
+    <!-- Modal de Feedback -->
+    <div id="feedback-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div id="balloon-container" class="balloon-container"></div>
+            <h2 id="modal-title" class="text-2xl font-bold mb-4 z-10 relative"></h2>
+            <p id="modal-message" class="text-gray-600 mb-6 z-10 relative"></p>
+            <button id="modal-close-button" class="btn-check z-10 relative">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const draggables = document.querySelectorAll('.draggable');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const checkButton = document.getElementById('check-button');
+        const resetButton = document.getElementById('reset-button');
+        const permissionPool = document.getElementById('permission-pool');
+        const feedbackModal = document.getElementById('feedback-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseButton = document.getElementById('modal-close-button');
+
+        // Mapeamento das respostas corretas
+        const correctAnswers = {
+            'p1': 'admin',
+            'p2': 'user',
+            'p3': 'preposto',
+            'p4': 'admin',
+            'p5': 'user',
+            'p6': 'preposto'
+        };
+
+        // Salva o estado inicial para o reset
+        const initialPermissionsHTML = permissionPool.innerHTML;
+
+        function initializeDragAndDrop() {
+            const currentDraggables = document.querySelectorAll('.draggable');
+            currentDraggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    draggable.classList.add('dragging');
+                    e.dataTransfer.setData('text/plain', draggable.id);
+                });
+
+                draggable.addEventListener('dragend', () => {
+                    draggable.classList.remove('dragging');
+                });
+            });
+        }
+
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const draggableId = e.dataTransfer.getData('text/plain');
+                if (draggableId) {
+                    const draggableElement = document.getElementById(draggableId);
+                    if (draggableElement) {
+                        zone.appendChild(draggableElement);
+                    }
+                }
+            });
+        });
+
+        checkButton.addEventListener('click', () => {
+            let allCorrect = true;
+            let itemsChecked = 0;
+
+            draggables.forEach(draggable => {
+                draggable.classList.remove('correct', 'incorrect');
+                const parentZone = draggable.parentElement;
+                
+                if (parentZone.classList.contains('drop-zone')) {
+                    itemsChecked++;
+                    const correctZoneId = correctAnswers[draggable.id];
+                    if (parentZone.id === correctZoneId) {
+                        draggable.classList.add('correct');
+                    } else {
+                        draggable.classList.add('incorrect');
+                        allCorrect = false;
+                    }
+                }
+            });
+
+            if (itemsChecked < Object.keys(correctAnswers).length) {
+                showModal('Atenção!', 'Por favor, arraste todas as permissões para um perfil antes de verificar.');
+                return;
+            }
+
+            if (allCorrect) {
+                showModal('🏅 Parabéns!', 'Você acertou todas as funções! Você ganhou a badge "Portador da Chave" e está pronto para gerenciar os acessos com segurança.');
+                triggerBalloons();
+            } else {
+                showModal('Quase lá!', 'Algumas permissões estão no lugar errado. As respostas incorretas estão marcadas em vermelho. Tente novamente!');
+            }
+        });
+
+        resetButton.addEventListener('click', () => {
+            // Limpa as zonas de drop
+            dropZones.forEach(zone => {
+                const draggablesInZone = zone.querySelectorAll('.draggable');
+                draggablesInZone.forEach(d => {
+                    d.classList.remove('correct', 'incorrect');
+                    permissionPool.appendChild(d);
+                });
+            });
+        });
+        
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            feedbackModal.classList.remove('hidden');
+        }
+
+        function triggerBalloons() {
+            const balloonContainer = document.getElementById('balloon-container');
+            balloonContainer.innerHTML = ''; // Limpa balões anteriores
+            const balloonCount = 15;
+            const colors = ['#004a8d', '#fbb600', '#22c55e', '#ef4444', '#3b82f6', '#8b5cf6'];
+
+            for (let i = 0; i < balloonCount; i++) {
+                const balloon = document.createElement('div');
+                balloon.className = 'balloon';
+
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const leftPosition = Math.random() * 90; // %
+                const animationDelay = Math.random() * 2.5; // seconds
+                const drift = (Math.random() - 0.5) * 100; // px
+
+                balloon.style.backgroundColor = color;
+                balloon.style.left = `${leftPosition}%`;
+                balloon.style.animationDelay = `${animationDelay}s`;
+                balloon.style.setProperty('--x-drift', `${drift}px`);
+
+                balloonContainer.appendChild(balloon);
+            }
+        }
+
+        modalCloseButton.addEventListener('click', () => {
+            feedbackModal.classList.add('hidden');
+            const balloonContainer = document.getElementById('balloon-container');
+            balloonContainer.innerHTML = ''; // Para a animação ao fechar
+        });
+
+        // Inicializa os eventos na carga da página
+        initializeDragAndDrop();
+
+    </script>
+</body>
+</html>
